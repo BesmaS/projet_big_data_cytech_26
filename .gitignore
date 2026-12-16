@@ -18,4 +18,4 @@ project/project/
 __pycache__/
 *.pyc
 .pytest_cache/
-models/*.joblib
+**/models/*.joblib
