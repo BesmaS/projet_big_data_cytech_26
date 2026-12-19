@@ -131,6 +131,25 @@ QUERIES = {
         {from_} JOIN dim_payment_type p
              ON p.payment_type_id = f.payment_type_id
         WHERE {where} GROUP BY p.payment_type_name ORDER BY trips DESC""",
+    "zones_map": """
+        SELECT l.location_id, l.zone_name AS zone, b.borough_name AS borough,
+               COUNT(*) AS trips, AVG(f.total_amount) AS avg_amount
+        {from_} WHERE {where}
+        GROUP BY l.location_id, l.zone_name, b.borough_name""",
+    "top_routes": """
+        SELECT l.zone_name AS pickup, l2.zone_name AS dropoff,
+               COUNT(*) AS trips, AVG(f.total_amount) AS avg_amount,
+               AVG(f.trip_distance) AS avg_distance
+        {from_} JOIN dim_location l2 ON l2.location_id = f.do_location_id
+        WHERE {where} AND f.pu_location_id <> f.do_location_id
+        GROUP BY l.zone_name, l2.zone_name
+        ORDER BY trips DESC LIMIT 10""",
+    "by_hour": """
+        SELECT f.pickup_hour_id AS hour, COUNT(*) AS trips,
+               AVG(f.total_amount) AS avg_amount,
+               AVG(f.trip_distance / NULLIF(f.trip_duration_min, 0) * 60)
+                 FILTER (WHERE f.trip_duration_min >= 1) AS avg_speed_mph
+        {from_} WHERE {where} GROUP BY 1 ORDER BY 1""",
     "by_period": """
         SELECT t.day_period AS period, MIN(t.hour_id) AS first_hour,
                COUNT(*) AS trips, AVG(f.total_amount) AS avg_amount,

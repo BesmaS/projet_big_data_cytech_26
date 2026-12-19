@@ -25,7 +25,7 @@ L'objectif du sujet, un RMSE inférieur à 10, est atteint. La MAE est donnée e
 uv sync                                   # installe l'environnement
 uv run taxi-train --train-months 2025-01 --test-months 2025-02
 uv run taxi-predict --pickup "2025-03-14 18:30" --distance 17.5 --pu 132 --do 236 --rate-code 2
-uv run streamlit run src/taxi_fare/app.py # interface web (optionnel)
+uv run streamlit run src/taxi_fare/app.py # interface web (optionnel), http://localhost:8501
 uv run pytest                             # tests unitaires
 uv run flake8 src tests                   # norme PEP 8
 ```
@@ -36,6 +36,14 @@ RustFS doit être démarré (`docker compose up -d rustfs`) et l'exercice 2 doit
 - **PEP 8 :** `flake8` ne remonte aucune erreur, avec la limite par défaut de 79 caractères.
 - **Documentation :** docstrings au format NumpyDoc. Le squelette est généré par `pyment -o numpydoc <fichier>`, puis complété à la main. Il ne faut pas réappliquer `pyment -w` sur des docstrings déjà complètes : la version 0.3.3 vide les sections `Returns` et `Raises`.
 
+## Interface Streamlit
+- Formulaire : zones de départ et d'arrivée, date, heure, passagers, tarif, paiement, compagnie.
+- La **distance est pré-remplie** : distance à vol d'oiseau entre les deux zones × 1,25. Ce facteur est le rapport médian « distance réelle / vol d'oiseau » mesuré sur 2,9 M courses de janvier 2025. La valeur reste modifiable. Le tarif JFK ou Newark est proposé automatiquement quand le trajet touche l'aéroport.
+- Le **prix estimé** se met à jour en direct, avec l'erreur moyenne du modèle (MAE).
+- Une **carte du trajet** et une **courbe du prix selon l'heure de départ** : la même course est prédite pour les 24 heures de la journée.
+
+Capture d'écran : `reports/figures/ml_app.png`.
+
 ## Organisation
 ```
 src/taxi_fare/
@@ -44,6 +52,6 @@ src/taxi_fare/
 ├── features.py  # variables explicatives
 ├── train.py     # entraînement + évaluation + sauvegarde (models/)
 ├── predict.py   # inférence en ligne de commande
-└── app.py       # interface Streamlit
+└── app.py       # interface Streamlit (formulaire, carte du trajet, prix selon l'heure)
 tests/           # tests pytest
 ```

@@ -12,16 +12,16 @@ Ouvrir ensuite http://localhost:8501.
 La connexion se configure avec la variable `DWH_URL`. Par défaut : `postgresql+psycopg://dwh:dwh@localhost:5433/nyc_dwh`.
 
 ## Contenu
-- **Filtres :** la période (un mois ou toute la période) et l'arrondissement de départ.
-- **Indicateurs :** nombre de courses, chiffre d'affaires, prix moyen, distance moyenne, taux de pourboire (paiements par carte).
-- **Courses par jour :** évolution quotidienne, qui fait ressortir le cycle hebdomadaire.
-- **Heatmap jour × heure :** pic de 17 h à 19 h en semaine, activité nocturne le week-end.
-- **Top 10 des zones de départ :** Midtown, Upper East Side, JFK…
-- **Prix moyen par arrondissement :** chemin `fact_trip → dim_location → dim_borough`, c'est-à-dire la branche « flocon » du modèle.
-- **Moyens de paiement**
-- **Vitesse moyenne par moment de la journée :** dimension `dim_time`.
+- **Barre latérale :** filtres (période : un mois ou toute la période ; arrondissement de départ) et rappel de la chaîne de données.
+- **Indicateurs :** nombre de courses, chiffre d'affaires, prix moyen, distance moyenne, taux de pourboire (paiements par carte). Quand un mois est sélectionné, chaque indicateur affiche son évolution par rapport au mois précédent.
+- **Onglet Activité :** courses par jour avec moyenne mobile sur 7 jours, heatmap jour × heure (`dim_date` × `dim_time`).
+- **Onglet Géographie :** carte interactive des zones de départ (taille = nombre de courses, couleur = prix moyen), top 10 des zones de départ, top 10 des trajets, prix moyen par arrondissement (chemin `fact_trip → dim_location → dim_borough`, la branche « flocon » du modèle).
+- **Onglet Prix & paiements :** répartition des moyens de paiement, prix moyen selon l'heure de départ.
+- **Onglet Trafic :** vitesse moyenne heure par heure et par moment de la journée (`dim_time`).
 
 Chaque graphique a une infobulle au survol et un bloc « Voir les données » qui affiche le tableau correspondant.
 Les requêtes SQL sont regroupées dans `src/dashboard/queries.py`. Leurs résultats sont mis en cache 10 minutes.
 
-Capture d'écran : `reports/figures/dashboard_full.png`.
+La carte utilise `references/taxi_zone_centroids.csv` : un point intérieur à chaque zone de taxi, calculé une fois pour toutes à partir du shapefile officiel NYC TLC (`taxi_zones.zip`, projection EPSG:2263 convertie en latitude/longitude). Le fond de carte (Carto) ne demande pas de clé d'API.
+
+Captures d'écran : `reports/figures/dashboard_*.png`.
