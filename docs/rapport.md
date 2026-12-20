@@ -18,8 +18,9 @@
 5. [Exercice 3 — Data Warehouse en flocon](#5-exercice-3--data-warehouse-en-flocon)
 6. [Exercice 4 — Tableau de bord](#6-exercice-4--tableau-de-bord)
 7. [Exercice 5 — Modèle de prédiction du prix](#7-exercice-5--modèle-de-prédiction-du-prix)
-8. [Difficultés rencontrées](#8-difficultés-rencontrées)
-9. [Reproduire le projet](#9-reproduire-le-projet)
+8. [Exercice 6 (option) — Orchestration avec Airflow](#8-exercice-6-option--orchestration-avec-airflow)
+9. [Difficultés rencontrées](#9-difficultés-rencontrées)
+10. [Reproduire le projet](#10-reproduire-le-projet)
 
 ---
 
@@ -83,12 +84,15 @@ flowchart TB
         W2["spark-worker-2"]
         M --- W1
         M --- W2
+        AF["airflow :8090<br/>(exo 6, option)"]
     end
     INIT["exo3_sql_olap/<br/>creation.sql<br/>insertion.sql"] -. "exécutés au 1er démarrage<br/>(docker-entrypoint-initdb.d)" .-> P
     SBT --> R
     SBT --> P
     UV --> P
     UV --> R
+    AF -- "spark-submit" --> R
+    AF -- "spark-submit" --> P
 ```
 
 Choix d'infrastructure :
@@ -427,7 +431,61 @@ Deux pages, utilisables seules (`uv run streamlit run src/taxi_fare/app.py`) ou 
 
 ---
 
-## 8. Difficultés rencontrées
+## 8. Exercice 6 (option) — Orchestration avec Airflow
+
+**Code :** `airflow/` (DAG `airflow/dags/nyc_taxi_integration.py`, image `airflow/Dockerfile`) et service `airflow` du `docker-compose.yml`.
+
+Parmi les deux outils proposés, nous avons choisi **Airflow** : il s'ajoute au `docker-compose.yml` existant, alors qu'Argo Workflows demande un cluster Kubernetes.
+
+### 8.1 Architecture
+
+```mermaid
+flowchart LR
+    subgraph AF["Conteneur airflow (Airflow 2.10 + Java 21 + Spark 4.2)"]
+        S["Planificateur<br/>le 5 de chaque mois"] --> V["verifier_source<br/>BashOperator"]
+        V --> C["collecte_rustfs<br/>spark-submit exo1.jar direct"]
+        C --> I["ingestion_spark<br/>spark-submit exo2.jar"]
+        I --> K["controle_dwh<br/>SQLCheckOperator"]
+    end
+    V -. "HTTP HEAD" .-> TLC(["CDN NYC TLC"])
+    C --> RAW[("RustFS<br/>nyc_raw/")]
+    I --> CLEAN[("RustFS<br/>nyc_clean/")]
+    I --> PG[("PostgreSQL<br/>fact_trip")]
+    K --> PG
+```
+
+- **Image** : `apache/airflow:2.10.5` à laquelle on ajoute Java et Spark 4.2, copiés depuis l'image officielle `apache/spark:4.2.0`, celle du cluster Spark du projet. Les jobs Scala des exercices 1 et 2 sont lancés **tels quels** avec `spark-submit`, sans modification du code : leur configuration passe par les variables d'environnement prévues dès le départ (`S3_ENDPOINT=http://rustfs:9000`, `JDBC_URL=jdbc:postgresql://postgres:5432/...`).
+- **Jars** : `airflow/build_jars.sh` compile les deux jobs (`sbt package`) et rassemble les dépendances absentes de l'image Spark : connecteur S3A, SDK AWS et driver PostgreSQL. Le dossier est monté en lecture seule dans le conteneur.
+- **Lancement** : `docker compose --profile orchestration up -d --build airflow`. Le profil garde Airflow en option : `docker compose up` ne le démarre pas.
+
+### 8.2 Le DAG `nyc_taxi_integration`
+
+| Tâche | Opérateur | Rôle |
+|---|---|---|
+| `verifier_source` | BashOperator | Vérifie que le parquet du mois est publié (requête HTTP `HEAD`). En cas d'absence, 6 nouvelles tentatives toutes les 12 h. |
+| `collecte_rustfs` | BashOperator | Exercice 1, mode `direct` : NYC TLC vers `nyc_raw/`. |
+| `ingestion_spark` | BashOperator | Exercice 2 : contrat de données, branche 1 (`nyc_clean/`) et branche 2 (`fact_trip`). |
+| `controle_dwh` | SQLCheckOperator | Vérifie dans PostgreSQL que le mois est chargé et que toutes ses courses ont une date dans ce mois. |
+
+- **Planification** : le 5 de chaque mois à 6 h. NYC TLC publie les données avec environ deux mois de retard : le DAG traite donc le mois M−2. Un déclenchement manuel accepte le paramètre `mois` (par exemple `2025-02`) pour relancer un mois précis.
+- **Reprise sur erreur** : 2 nouvelles tentatives par tâche, à 5 minutes d'intervalle, avec une durée maximale par tâche. Le job d'ingestion étant idempotent, une relance ne crée jamais de doublons.
+- **Supervision** : l'interface Airflow (http://localhost:8090) montre l'état de chaque tâche, sa durée (vues Grid et Gantt), l'historique des exécutions et les journaux des jobs Spark, dont les métriques du contrat de données (lignes lues, valides, rejetées).
+
+### 8.3 Exécution
+
+Exécution manuelle sur février 2025 : les quatre tâches réussissent. Les journaux de `ingestion_spark` affichent 3 577 543 courses lues, 3 389 173 valides et 188 370 rejetées (5,27 %), exactement comme lors de l'exécution manuelle de l'exercice 2. Le Data Warehouse est donc inchangé, ce qui confirme l'idempotence. Durées : collecte 26 s, ingestion 2 min 21 s.
+
+La vue Gantt montre aussi la reprise sur erreur : la première tentative d'ingestion s'est bloquée pendant l'insertion JDBC (voir la section 9). Après correction, la relance automatique a réussi.
+
+![DAG nyc_taxi_integration](../reports/figures/airflow_dag.png)
+
+![Journaux de la tâche ingestion_spark](../reports/figures/airflow_logs.png)
+
+![Vue Gantt : première tentative bloquée puis relance réussie](../reports/figures/airflow_gantt.png)
+
+---
+
+## 9. Difficultés rencontrées
 
 | Problème | Solution |
 |---|---|
@@ -440,16 +498,19 @@ Deux pages, utilisables seules (`uv run streamlit run src/taxi_fare/app.py`) ou 
 | Doublons en cas de relance du job | Suppression préalable des lignes du même `source_file` (job idempotent). |
 | Courses aberrantes (dates hors du mois, durées négatives, montants négatifs) | Contrat de données dans `validate()` et contraintes `CHECK` en base. |
 | `pyment -w` (v0.3.3) vide les sections `Returns` / `Raises` déjà rédigées | Génération du squelette seulement (`pyment -o numpydoc`), puis complétion manuelle. |
+| Exo 6 : depuis notre réseau, le CDN de Docker Hub coupe les téléchargements d'images | Images récupérées via le miroir `mirror.gcr.io`, puis renommées localement avec leur nom officiel. |
+| Exo 6 : l'insertion JDBC se bloque entre deux conteneurs (le pilote et PostgreSQL s'attendent mutuellement) | Sans `reWriteBatchedInserts` dans l'URL JDBC utilisée par Airflow : les réponses des grosses requêtes réécrites dépassaient les tampons réseau entre conteneurs. |
+| Exo 6 : à l'activation du DAG, Airflow lance aussitôt la dernière période planifiée | DAG en pause à sa création ; les démonstrations se font par déclenchement manuel avec le paramètre `mois`. |
 
 **Pistes d'amélioration :**
-- Exercice 6 (optionnel) : orchestrer les exercices 1 et 2 chaque mois avec **Airflow** (DAG `download → ingestion`), avec reprise sur erreur.
 - Soumettre le job Spark au cluster Docker (`spark-master:7077`) plutôt qu'en `local[*]`.
 - Conserver les lignes rejetées dans une zone de quarantaine (`nyc_rejected/`) pour en analyser les causes.
 - Gouvernance et lignage de la donnée avec **DataHub**.
+- Exécuter Airflow avec PostgreSQL et le LocalExecutor (au lieu de SQLite) pour paralléliser plusieurs mois.
 
 ---
 
-## 9. Reproduire le projet
+## 10. Reproduire le projet
 
 Prérequis : Docker Desktop, JDK 17 ou plus, sbt, uv.
 
@@ -483,6 +544,13 @@ uv run pytest && uv run flake8 src tests
 uv run taxi-train --train-months 2025-01 --test-months 2025-02
 uv run taxi-predict --pickup "2025-03-14 18:30" --distance 17.5 --pu 132 --do 236 --rate-code 2
 uv run streamlit run src/taxi_fare/app.py
+
+# 6. Orchestration (exo 6, option) : http://localhost:8090 (admin / admin)
+cd ..
+bash airflow/build_jars.sh
+docker compose --profile orchestration up -d --build airflow
+docker exec airflow airflow dags unpause nyc_taxi_integration
+docker exec airflow airflow dags trigger nyc_taxi_integration -c '{"mois": "2025-02"}'
 ```
 
 Console RustFS : http://localhost:9001 (identifiants `rustfsadmin` / `rustfsadmin`).

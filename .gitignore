@@ -19,3 +19,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 **/models/*.joblib
+
+# Exercice 6 : jars générés par airflow/build_jars.sh
+airflow/jars/

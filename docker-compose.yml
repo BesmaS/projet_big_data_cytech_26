@@ -90,6 +90,41 @@ services:
     networks:
       - spark-net
 
+  # Exercice 6 (option) : orchestration de l'intégration avec Airflow.
+  # Lancement : docker compose --profile orchestration up -d --build airflow
+  # puis http://localhost:8090 (admin / admin). Prérequis : bash airflow/build_jars.sh
+  airflow:
+    build: ./airflow
+    image: nyc-taxi-airflow:2.10.5
+    container_name: airflow
+    hostname: airflow
+    profiles: ["orchestration"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+    ports:
+      - "8090:8080"  # 8080 est déjà pris par le master Spark
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=True
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////opt/airflow/state/airflow.db
+      - AIRFLOW__WEBSERVER__WORKERS=2
+      - AIRFLOW_CONN_NYC_DWH=postgresql://dwh:dwh@postgres:5432/nyc_dwh
+    command: >
+      bash -c "airflow db migrate &&
+      (airflow users create --username admin --password admin --firstname Admin
+      --lastname NYC --role Admin --email admin@example.org || true) &&
+      exec airflow standalone"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/jars:/opt/airflow/jars:ro
+      - airflow-state:/opt/airflow/state
+      - airflow-logs:/opt/airflow/logs
+    networks:
+      - spark-net
+
 networks:
   spark-net:
     driver: bridge
@@ -97,3 +132,5 @@ networks:
 volumes:
   rustfs-data:
   postgres-data:
+  airflow-state:
+  airflow-logs:

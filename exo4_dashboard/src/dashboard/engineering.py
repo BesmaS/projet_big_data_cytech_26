@@ -315,7 +315,7 @@ def architecture():
         "lancée en local avec Docker Compose. Chaque chiffre de cette page "
         "est lu en direct dans RustFS et PostgreSQL.",
         [
-            ("Orchestration", "Docker Compose"),
+            ("Infrastructure", "Docker Compose"),
             ("Mois chargés", str(len(by_file))),
             ("Base", "nyc_dwh"),
         ],
