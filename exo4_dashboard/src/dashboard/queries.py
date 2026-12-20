@@ -24,22 +24,30 @@ def get_engine(url=None):
     return create_engine(url or os.getenv("DWH_URL", DEFAULT_URL))
 
 
-def _filters(borough):
+def _filters(borough, day_type=None):
     """Construit la clause WHERE commune à toutes les requêtes.
 
     Parameters
     ----------
     borough : str or None
         Arrondissement de départ, ou None pour tous.
+    day_type : str, optional
+        ``"semaine"``, ``"week-end"`` ou None pour tous les jours.
 
     Returns
     -------
     str
-        Fragment SQL (paramètres ``:d_from``, ``:d_to`` et ``:borough``).
+        Fragment SQL (paramètres ``:d_from``, ``:d_to``, ``:borough`` et
+        ``:weekend``).
     """
     clause = "f.pickup_date_id BETWEEN :d_from AND :d_to"
     if borough:
         clause += " AND b.borough_name = :borough"
+    if day_type in ("semaine", "week-end"):
+        clause += (
+            " AND f.pickup_date_id IN "
+            "(SELECT date_id FROM dim_date WHERE is_weekend = :weekend)"
+        )
     return clause
 
 
@@ -150,6 +158,26 @@ QUERIES = {
                AVG(f.trip_distance / NULLIF(f.trip_duration_min, 0) * 60)
                  FILTER (WHERE f.trip_duration_min >= 1) AS avg_speed_mph
         {from_} WHERE {where} GROUP BY 1 ORDER BY 1""",
+    "fare_stats": """
+        SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY f.total_amount)
+                 AS median_amount,
+               PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY f.total_amount)
+                 AS p90_amount,
+               AVG(f.total_amount / NULLIF(f.trip_distance, 0))
+                 FILTER (WHERE f.trip_distance >= 0.5) AS per_mile,
+               AVG(f.trip_distance / NULLIF(f.trip_duration_min, 0) * 60)
+                 FILTER (WHERE f.trip_duration_min >= 1) AS avg_speed_mph
+        {from_} WHERE {where}""",
+    "fare_hist": """
+        SELECT LEAST(FLOOR(f.total_amount / 5) * 5, 150) AS bucket,
+               COUNT(*) AS trips
+        {from_} WHERE {where} GROUP BY 1 ORDER BY 1""",
+    "speed_heat": """
+        SELECT d.day_of_week AS dow, f.pickup_hour_id AS hour,
+               AVG(f.trip_distance / NULLIF(f.trip_duration_min, 0) * 60)
+                 FILTER (WHERE f.trip_duration_min >= 1) AS avg_speed_mph
+        {from_} JOIN dim_date d ON d.date_id = f.pickup_date_id
+        WHERE {where} GROUP BY 1, 2""",
     "by_period": """
         SELECT t.day_period AS period, MIN(t.hour_id) AS first_hour,
                COUNT(*) AS trips, AVG(f.total_amount) AS avg_amount,
@@ -160,7 +188,7 @@ QUERIES = {
 }
 
 
-def run(engine, name, d_from, d_to, borough=None):
+def run(engine, name, d_from, d_to, borough=None, day_type=None):
     """Exécute une requête analytique avec les filtres du tableau de bord.
 
     Parameters
@@ -173,12 +201,76 @@ def run(engine, name, d_from, d_to, borough=None):
         Bornes de la période (clés AAAAMMJJ incluses).
     borough : str, optional
         Arrondissement de départ.
+    day_type : str, optional
+        ``"semaine"``, ``"week-end"`` ou None.
 
     Returns
     -------
     pandas.DataFrame
         Résultat de la requête.
     """
-    sql = QUERIES[name].format(from_=BASE_FROM, where=_filters(borough))
-    params = {"d_from": d_from, "d_to": d_to, "borough": borough}
+    sql = QUERIES[name].format(
+        from_=BASE_FROM, where=_filters(borough, day_type)
+    )
+    params = {
+        "d_from": d_from,
+        "d_to": d_to,
+        "borough": borough,
+        "weekend": day_type == "week-end",
+    }
     return pd.read_sql(text(sql), engine, params=params)
+
+
+# ------------------------------------------------- qualité et architecture
+QUALITY_SQL = {
+    "by_file": """
+        SELECT source_file, COUNT(*) AS dwh_rows,
+               COUNT(*) FILTER (WHERE rate_code_id = 99) AS rate_unknown,
+               COUNT(*) FILTER (WHERE passenger_count IS NULL)
+                 AS passengers_null,
+               MIN(pickup_datetime) AS first_trip,
+               MAX(pickup_datetime) AS last_trip
+        FROM fact_trip GROUP BY source_file ORDER BY source_file""",
+    "tables": """
+        SELECT 'dim_vendor' AS table_name, COUNT(*) AS n_rows
+          FROM dim_vendor
+        UNION ALL SELECT 'dim_rate_code', COUNT(*) FROM dim_rate_code
+        UNION ALL SELECT 'dim_payment_type', COUNT(*) FROM dim_payment_type
+        UNION ALL SELECT 'dim_date', COUNT(*) FROM dim_date
+        UNION ALL SELECT 'dim_time', COUNT(*) FROM dim_time
+        UNION ALL SELECT 'dim_location', COUNT(*) FROM dim_location
+        UNION ALL SELECT 'dim_borough', COUNT(*) FROM dim_borough
+        UNION ALL SELECT 'dim_service_zone', COUNT(*) FROM dim_service_zone
+        UNION ALL SELECT 'fact_trip', COUNT(*) FROM fact_trip""",
+    "constraints": """
+        SELECT c.conname AS name,
+               CASE c.contype WHEN 'p' THEN 'Clé primaire'
+                              WHEN 'f' THEN 'Clé étrangère'
+                              WHEN 'c' THEN 'Contrôle (CHECK)'
+                              WHEN 'u' THEN 'Unicité' END AS kind,
+               pg_get_constraintdef(c.oid) AS definition
+        FROM pg_constraint c
+        WHERE c.conrelid = 'fact_trip'::regclass
+        ORDER BY c.contype, c.conname""",
+    "size": """
+        SELECT pg_total_relation_size('fact_trip') AS fact_bytes,
+               pg_database_size(current_database()) AS db_bytes""",
+}
+
+
+def quality(engine, name):
+    """Exécute une requête de contrôle sur le Data Warehouse.
+
+    Parameters
+    ----------
+    engine : sqlalchemy.engine.Engine
+        Connexion au Data Warehouse.
+    name : str
+        Clé de ``QUALITY_SQL``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Résultat de la requête.
+    """
+    return pd.read_sql(text(QUALITY_SQL[name]), engine)

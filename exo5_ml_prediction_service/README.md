@@ -37,12 +37,20 @@ RustFS doit être démarré (`docker compose up -d rustfs`) et l'exercice 2 doit
 - **Documentation :** docstrings au format NumpyDoc. Le squelette est généré par `pyment -o numpydoc <fichier>`, puis complété à la main. Il ne faut pas réappliquer `pyment -w` sur des docstrings déjà complètes : la version 0.3.3 vide les sections `Returns` et `Raises`.
 
 ## Interface Streamlit
-- Formulaire : zones de départ et d'arrivée, date, heure, passagers, tarif, paiement, compagnie.
-- La **distance est pré-remplie** : distance à vol d'oiseau entre les deux zones × 1,25. Ce facteur est le rapport médian « distance réelle / vol d'oiseau » mesuré sur 2,9 M courses de janvier 2025. La valeur reste modifiable. Le tarif JFK ou Newark est proposé automatiquement quand le trajet touche l'aéroport.
-- Le **prix estimé** se met à jour en direct, avec l'erreur moyenne du modèle (MAE).
-- Une **carte du trajet** et une **courbe du prix selon l'heure de départ** : la même course est prédite pour les 24 heures de la journée.
+`uv run streamlit run src/taxi_fare/app.py` lance les deux pages Machine Learning seules. Les mêmes pages sont aussi intégrées à l'application complète de l'exercice 4.
 
-Capture d'écran : `reports/figures/ml_app.png`.
+**Simulateur tarifaire**
+- Paramètres du trajet à gauche : zones de départ et d'arrivée, distance, date, heure, passagers, tarif, paiement, compagnie.
+- La **distance est pré-remplie** : distance à vol d'oiseau entre les deux zones × 1,25. Ce facteur est le rapport médian « distance réelle / vol d'oiseau » mesuré sur 2,9 M courses de janvier 2025. La valeur reste modifiable. Le tarif JFK ou Newark est proposé automatiquement quand le trajet touche l'aéroport.
+- À droite, le **prix estimé** en grand, avec une fourchette indicative (± MAE du modèle) et une carte sombre du trajet. Une mention précise qu'il s'agit d'une estimation statistique, pas d'un tarif garanti.
+- **Quand partir ?** : la même course est prédite pour les 24 heures de la journée. La page affiche le meilleur tarif estimé, son heure, l'économie potentielle par rapport au départ choisi et la meilleure option à ± 2 h.
+
+**Performance du modèle**
+- RMSE, MAE, R², référence naïve et gain, lus dans `models/taxi_fare_model.metrics.json`.
+- Protocole (mois d'entraînement et de test), variables, hyperparamètres.
+- Analyse des erreurs sur 200 000 courses du mois de test lues dans RustFS : prédit contre réel, distribution des erreurs, erreur selon la distance, importance des variables par permutation.
+
+Captures d'écran : `reports/figures/ml_app.png` et `reports/figures/ml_performance.png`.
 
 ## Organisation
 ```
@@ -52,6 +60,7 @@ src/taxi_fare/
 ├── features.py  # variables explicatives
 ├── train.py     # entraînement + évaluation + sauvegarde (models/)
 ├── predict.py   # inférence en ligne de commande
-└── app.py       # interface Streamlit (formulaire, carte du trajet, prix selon l'heure)
+├── app.py       # application Streamlit autonome (pages ML)
+└── ui/          # pages Streamlit : simulator.py, performance.py, common.py
 tests/           # tests pytest
 ```

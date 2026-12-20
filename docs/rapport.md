@@ -40,8 +40,8 @@ flowchart LR
         FACT[("fact_trip<br/>+ 8 dimensions<br/>modèle en flocon")]
     end
 
-    DASH["📊 Exo 4<br/>Dashboard Streamlit"]
-    ML["🤖 Exo 5<br/>Modèle de prix<br/>+ appli Streamlit"]
+    DASH["Exo 4<br/>Application Streamlit<br/>BI + ML + Data Eng."]
+    ML["Exo 5<br/>Modèle de prix<br/>+ pages Streamlit"]
 
     SRC -- "Exo 1 · Scala/Spark" --> RAW
     RAW -- "Exo 2 · job Spark" --> SPARK{{"validate()"}}
@@ -49,6 +49,7 @@ flowchart LR
     SPARK -- "Branche 2<br/>toFactTrip()" --> FACT
     FACT -- "SQL" --> DASH
     CLEAN -- "pyarrow S3" --> ML
+    ML -- "pages ML" --> DASH
 ```
 
 | Couche | Technologie | Rôle |
@@ -57,7 +58,7 @@ flowchart LR
 | Data Lake | RustFS (compatible S3) | Stockage brut et nettoyé |
 | Traitement | Scala, Spark 4.2 | Exercice 2 (validation + ingestion) |
 | Data Warehouse | PostgreSQL 17 | Exercice 3 (modèle en flocon) |
-| Visualisation | Python, Streamlit, Plotly, SQLAlchemy (uv) | Exercice 4 |
+| Visualisation | Python, Streamlit, Plotly, SQLAlchemy (uv), design system `ui_kit` | Exercice 4 |
 | Machine learning | Python, scikit-learn, pyarrow (uv) | Exercice 5 |
 
 **Volumes traités** : janvier et février 2025, soit **7 052 769 courses brutes** et **6 717 780 courses validées**.
@@ -316,46 +317,58 @@ Après ingestion, `fact_trip` contient **6 717 780 lignes** (1,7 Go avec les ind
 
 ## 6. Exercice 4 — Tableau de bord
 
-**Code :** `exo4_dashboard/src/dashboard/` — `app.py` (interface) et `queries.py` (requêtes SQL). Projet géré avec **uv**.
+**Code :** `exo4_dashboard/src/dashboard/`. Projet géré avec **uv**.
 
 Le sujet propose Tableau ou Power BI ; nous avons choisi **Streamlit** (option proposée « pour les plus chauds »), connecté **directement au Data Warehouse PostgreSQL** via SQLAlchemy. Toutes les agrégations sont faites en SQL par PostgreSQL : Streamlit ne reçoit que des résultats agrégés, jamais les 6,7 millions de lignes.
 
+L'application est multipage et sert de point d'entrée unique au projet. La barre latérale regroupe neuf pages en trois sections : **Business Intelligence** (exercice 4), **Machine Learning** (pages de l'exercice 5, importées depuis le paquet `taxi_fare`) et **Data Engineering** (présentation du pipeline des exercices 1 à 3).
+
 ```mermaid
 flowchart LR
-    U["👤 Navigateur<br/>localhost:8501"] --> APP["app.py<br/>Streamlit + Plotly"]
-    APP -- "filtres : période,<br/>arrondissement" --> Q["queries.py<br/>requêtes SQL<br/>(cache 10 min)"]
+    U["Navigateur<br/>localhost:8501"] --> APP["app.py<br/>st.navigation"]
+    APP --> BI["bi.py<br/>5 pages BI"]
+    APP --> DE["engineering.py<br/>Architecture, Qualité"]
+    APP --> MLP["taxi_fare.ui<br/>Simulateur, Performance"]
+    BI -- "filtres globaux" --> Q["queries.py<br/>requêtes SQL<br/>(cache 10 min)"]
+    DE --> Q
     Q -- "SQLAlchemy<br/>psycopg" --> PG[("PostgreSQL<br/>fact_trip ⋈ dimensions")]
+    DE -- "pyarrow S3" --> S3[("RustFS")]
 ```
 
-**Organisation du tableau de bord :**
-- **Barre latérale** : filtres (période et arrondissement de départ) et rappel de la chaîne de données.
-- **Indicateurs clés** : 6 717 780 courses, 180,7 M$ de chiffre d'affaires, prix moyen 26,89 $, distance moyenne 3,07 miles, pourboire moyen 22,8 % (paiements par carte). Quand un mois est sélectionné, chaque indicateur affiche son **évolution par rapport au mois précédent** (février : +1,8 % de courses, −1,7 % sur le prix moyen).
-- **Onglet Activité** :
-  - courses par jour avec une moyenne mobile sur 7 jours. Le cycle hebdomadaire est net : en moyenne 91 000 courses le lundi contre 126 000 le samedi ;
-  - heatmap jour × heure (`dim_date` × `dim_time`) : pic de 17 h à 19 h en semaine, activité nocturne le week-end.
-- **Onglet Géographie** :
-  - **carte interactive** des zones de départ (taille = nombre de courses, couleur = prix moyen) ;
-  - top 10 des zones de départ, dominé par Manhattan (Midtown, Upper East Side) et JFK ;
-  - top 10 des trajets ;
-  - prix moyen par arrondissement. Ce graphique suit la branche « flocon » `fact_trip → dim_location → dim_borough`. Les départs du Queens (JFK, LaGuardia) coûtent environ trois fois plus cher que ceux de Manhattan.
-- **Onglet Prix & paiements** :
-  - moyens de paiement : la carte bancaire représente 71 % des courses ;
-  - prix moyen selon l'heure de départ : maximum à 5 h (34,43 $), heure des trajets vers les aéroports.
-- **Onglet Trafic** : vitesse moyenne heure par heure, de 30 km/h à 5 h à 15 km/h à 17 h. La congestion divise donc la vitesse par deux.
+**Identité visuelle.** Les deux applications Streamlit (exercices 4 et 5) partagent un petit design system, le paquet `ui_kit` (dépendance locale déclarée avec uv) : palette (jaune taxi `#FFC72C` utilisé seulement pour les accents, noir anthracite, blanc cassé), typographies Space Grotesk et Inter, composants (en-tête, bandeau d'indicateurs, cartes, classements, constats), gabarit Plotly commun et icônes SVG.
+
+**Filtres globaux** (barre latérale) : période (un mois ou toute la période), arrondissement de départ, semaine ou week-end. Ils s'appliquent à toutes les pages BI.
+
+**Pages Business Intelligence :**
+- **Vue d'ensemble** : 6 717 780 courses, 180,7 M$ de chiffre d'affaires, prix moyen 26,89 $, distance moyenne 3,07 miles, pourboire moyen 22,8 % (paiements par carte). Quand un mois est sélectionné, chaque indicateur affiche son **évolution par rapport au mois précédent** (février : +1,8 % de courses, −1,7 % sur le prix moyen). La page met en avant trois **constats calculés sur la sélection** : l'heure de pointe (jeudi 18 h), l'effet aéroport (un départ du Queens coûte 3 fois plus cher qu'un départ de Manhattan) et la congestion (30 km/h à 5 h, 15 km/h à 17 h).
+- **Activité** : courses par jour avec une moyenne mobile sur 7 jours, semaine type (en moyenne 91 000 courses le lundi contre 126 000 le samedi) et heatmap jour × heure (`dim_date` × `dim_time`).
+- **Géographie** : carte des zones de départ (taille = nombre de courses, couleur = prix moyen), top 10 des zones (Manhattan et JFK), top 10 des trajets, et arrondissements. Ce dernier classement suit la branche « flocon » `fact_trip → dim_location → dim_borough`.
+- **Prix et paiements** : prix médian (20,58 $), 9ᵉ décile (46,20 $), prix au mile, distribution des prix, moyens de paiement (carte bancaire : 71 %), prix selon l'heure (maximum à 5 h, 34,43 $) et selon l'arrondissement.
+- **Trafic** : vitesse moyenne heure par heure, par moment de la journée, et heatmap jour × heure de la vitesse.
+
+**Pages Data Engineering :**
+- **Architecture** : le pipeline NYC TLC → RustFS → Spark → PostgreSQL → Streamlit, avec des chiffres lus en direct (fichiers et tailles dans RustFS, lignes et taille de `fact_trip`), le rôle de chaque exercice et le schéma du modèle en flocon avec le nombre de lignes de chaque table.
+- **Qualité des données** : courses brutes, validées et rejetées par fichier ; contrôles de cohérence (le même nombre de lignes dans `nyc_clean/` et dans `fact_trip` pour chaque mois, dates comprises dans le mois) ; règles du contrat de données Spark ; contraintes PostgreSQL lues dans le catalogue `pg_constraint`.
 
 Pour la carte, les coordonnées des 265 zones ne sont pas dans les données de courses. Nous les avons calculées une fois pour toutes à partir du shapefile officiel NYC TLC (`taxi_zones.zip`) : un point intérieur à chaque zone, converti de la projection EPSG:2263 en latitude/longitude. Le résultat est stocké dans `references/taxi_zone_centroids.csv`.
 
-Chaque graphique a une infobulle au survol et un bloc « Voir les données » avec le tableau correspondant.
+Chaque graphique a une infobulle au survol et un bloc « Données détaillées » avec le tableau correspondant.
 
-**Captures du tableau de bord :**
+**Captures de l'application :**
 
-![Onglet Activité](../reports/figures/dashboard_activite.png)
+![Vue d'ensemble](../reports/figures/dashboard_vue_ensemble.png)
 
-![Onglet Géographie](../reports/figures/dashboard_geographie.png)
+![Activité](../reports/figures/dashboard_activite.png)
 
-![Onglet Prix et paiements](../reports/figures/dashboard_prix_paiements.png)
+![Géographie](../reports/figures/dashboard_geographie.png)
 
-![Onglet Trafic](../reports/figures/dashboard_trafic.png)
+![Prix et paiements](../reports/figures/dashboard_prix_paiements.png)
+
+![Trafic](../reports/figures/dashboard_trafic.png)
+
+![Architecture du pipeline](../reports/figures/de_architecture.png)
+
+![Qualité des données](../reports/figures/de_qualite.png)
 
 ---
 
@@ -372,7 +385,7 @@ flowchart LR
     F --> T["train.py<br/>HistGradientBoosting<br/>train : 2025-01<br/>test : 2025-02"]
     T --> M[("models/<br/>modèle .joblib<br/>+ metrics.json")]
     M --> P["predict.py (CLI)<br/>validate_inference_input()"]
-    M --> A["app.py<br/>Streamlit"]
+    M --> A["ui/<br/>pages Streamlit"]
 ```
 
 ### 7.2 Choix du modèle
@@ -399,13 +412,18 @@ flowchart LR
 - **Documentation** : docstrings au format **NumpyDoc**, squelette généré avec `pyment -o numpydoc` puis complété à la main.
 
 ### 7.5 Interface Streamlit (option)
-L'application permet de choisir le départ, l'arrivée, la date, l'heure, les passagers, le tarif, le paiement et la compagnie. Le prix estimé s'affiche en direct, avec l'erreur moyenne du modèle (± 2,74 $).
+Deux pages, utilisables seules (`uv run streamlit run src/taxi_fare/app.py`) ou dans l'application complète de l'exercice 4.
+
+**Simulateur tarifaire.** À gauche, les paramètres du trajet : départ, arrivée, distance, date, heure, passagers, tarif, paiement, compagnie. À droite, le prix estimé en grand, une fourchette indicative (± 2,74 $, l'erreur absolue moyenne) et une carte du trajet. Une mention rappelle qu'il s'agit d'une **estimation statistique, pas d'un tarif garanti**.
 - **Distance pré-remplie** : distance à vol d'oiseau entre les deux zones × 1,25. Ce facteur est le rapport médian « distance réelle / vol d'oiseau » mesuré sur 2,9 millions de courses de janvier 2025. L'utilisateur peut corriger la valeur.
 - **Tarif proposé automatiquement** : forfait JFK ou Newark quand le trajet touche l'aéroport.
-- **Carte du trajet**.
-- **Courbe « et si je partais à une autre heure ? »** : la même course est prédite pour les 24 heures de la journée. Par exemple, Midtown → Upper West Side (2,2 miles) coûte 20,74 $ à 6 h et 26,47 $ en fin d'après-midi : le modèle a appris l'effet des heures de pointe.
+- **« Quand partir ? »** : la même course est prédite pour les 24 heures de la journée. La page affiche le meilleur tarif estimé, son heure et l'économie potentielle. Exemple : JFK → Upper East Side North (16,7 miles) un vendredi, 99,41 $ à 18 h 30 contre 92,91 $ à 3 h, soit 6,50 $ d'économie.
 
-![Application de prédiction](../reports/figures/ml_app.png)
+**Performance du modèle.** RMSE, MAE, R² et comparaison à la référence naïve ; protocole, variables et hyperparamètres ; analyse des erreurs sur 200 000 courses du mois de test lues dans RustFS (prédit contre réel, distribution des erreurs, erreur selon la distance, importance des variables par permutation).
+
+![Simulateur tarifaire](../reports/figures/ml_app.png)
+
+![Performance du modèle](../reports/figures/ml_performance.png)
 
 ---
 

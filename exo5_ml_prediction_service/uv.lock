@@ -647,6 +647,21 @@ wheels = [
 ]
 
 [[package]]
+name = "nyc-taxi-ui"
+version = "0.1.0"
+source = { editable = "../ui_kit" }
+dependencies = [
+    { name = "plotly" },
+    { name = "streamlit" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "plotly", specifier = ">=5.24" },
+    { name = "streamlit", specifier = ">=1.46" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.4"
 source = { registry = "https://pypi.org/simple" }
@@ -1486,6 +1501,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "joblib" },
+    { name = "nyc-taxi-ui" },
     { name = "pandas" },
     { name = "plotly" },
     { name = "pyarrow" },
@@ -1504,6 +1520,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "joblib", specifier = ">=1.4" },
+    { name = "nyc-taxi-ui", editable = "../ui_kit" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "plotly", specifier = ">=5.24" },
     { name = "pyarrow", specifier = ">=18.0" },
