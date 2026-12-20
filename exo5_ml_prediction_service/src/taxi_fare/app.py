@@ -36,6 +36,17 @@ RATE_CODES = {
 PAYMENT_TYPES = {1: "Carte bancaire", 2: "Espèces", 0: "Flex Fare"}
 VENDORS = {2: "Curb Mobility", 1: "Creative Mobile Technologies"}
 
+TAXI_ICON = (
+    '<svg viewBox="0 0 24 24" width="34" height="34" fill="#f5b700" '
+    'style="vertical-align:-5px;margin-right:12px">'
+    '<path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0'
+    '-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1'
+    'c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5'
+    '-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c'
+    '-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5'
+    ' 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>'
+)  # icône Material « local_taxi »
+
 CSS = """
 <style>
 .block-container {padding-top: 3.2rem; padding-bottom: 3rem;}
@@ -152,7 +163,7 @@ def header(metrics):
     """
     m = metrics["model"]
     st.markdown(
-        '<div class="hero"><h1>🚕 Combien va coûter ma course ?</h1>'
+        f'<div class="hero"><h1>{TAXI_ICON}Combien va coûter ma course ?</h1>'
         "<p>Estimation du prix total d'une course de taxi jaune à New York "
         "(tarif, taxes, péages et pourboire), par un modèle "
         "HistGradientBoosting entraîné sur les données nettoyées du Data "
@@ -294,7 +305,7 @@ def form(zones):
     """
     ids = list(zones.index)
     labels = zones["label"].to_dict()
-    st.markdown("#### 📍 Trajet")
+    st.markdown("#### :material/route: Trajet")
     c1, c2 = st.columns(2)
     pu = c1.selectbox(
         "Départ", ids, index=ids.index(132), format_func=labels.get
@@ -315,13 +326,13 @@ def form(zones):
         "réelles). Modifiable.",
     )
 
-    st.markdown("#### 🕒 Quand ?")
+    st.markdown("#### :material/schedule: Quand ?")
     c1, c2, c3 = st.columns(3)
     day = c1.date_input("Date", dt.date(2025, 3, 14))
     time = c2.time_input("Heure", dt.time(18, 30))
     passengers = c3.number_input("Passagers", 0, 9, 1)
 
-    st.markdown("#### 💳 Tarif et paiement")
+    st.markdown("#### :material/payments: Tarif et paiement")
     c1, c2, c3 = st.columns(3)
     airport = 2 if 132 in (pu, do) else 3 if 1 in (pu, do) else 1
     rate = c1.selectbox(
@@ -358,7 +369,9 @@ def form(zones):
 def main():
     """Affiche le formulaire, la prédiction et les visualisations."""
     st.set_page_config(
-        page_title="Prix taxi NYC", page_icon="🚕", layout="wide"
+        page_title="Prix taxi NYC",
+        page_icon=":material/local_taxi:",
+        layout="wide",
     )
     st.markdown(CSS, unsafe_allow_html=True)
 
@@ -397,14 +410,16 @@ def main():
         )
         st.write("")
         with st.container(border=True):
-            st.markdown("#### 🗺️ Le trajet")
+            st.markdown("#### :material/map: Le trajet")
             st.plotly_chart(
                 route_map(zones, r.pu_location_id, r.do_location_id),
                 width="stretch",
             )
 
     with st.container(border=True):
-        st.markdown("#### ⏱️ Et si je partais à une autre heure ?")
+        st.markdown(
+            "#### :material/update: Et si je partais à une autre heure ?"
+        )
         fig, curve = hourly_curve(bundle, trip, r.pickup_datetime.hour)
         st.plotly_chart(fig, width="stretch")
         best = curve.loc[curve.price.idxmin()]

@@ -52,6 +52,17 @@ PAYMENTS_FR = {
     "Voided trip": "Annulée",
 }
 
+TAXI_ICON = (
+    '<svg viewBox="0 0 24 24" width="34" height="34" fill="#f5b700" '
+    'style="vertical-align:-5px;margin-right:12px">'
+    '<path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0'
+    '-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1'
+    'c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5'
+    '-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c'
+    '-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5'
+    ' 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>'
+)  # icône Material « local_taxi »
+
 CSS = """
 <style>
 .block-container {padding-top: 3.2rem; padding-bottom: 3rem;}
@@ -250,7 +261,7 @@ def header():
         f'<span class="chip">{s}</span>' for s in steps
     )
     st.markdown(
-        '<div class="hero"><h1>🚕 Taxis jaunes de New York</h1>'
+        f'<div class="hero"><h1>{TAXI_ICON}Taxis jaunes de New York</h1>'
         "<p>Tableau de bord connecté au Data Warehouse <b>nyc_dwh</b> "
         "(modèle en flocon) — courses validées par le job Spark de "
         "l'exercice 2.</p>"
@@ -286,14 +297,17 @@ def sidebar(months, borough_list):
 
     with st.sidebar:
         st.markdown(
-            '<div class="side-title">🚕 NYC Taxi Analytics</div>',
+            '<div class="side-title">NYC Taxi Analytics</div>',
             unsafe_allow_html=True,
         )
         st.caption("Exercice 4 · Data Engineering pour l'IA")
         st.divider()
-        period = st.selectbox("📅 Période", list(labels))
+        period = st.selectbox(
+            ":material/calendar_month: Période", list(labels)
+        )
         borough = st.selectbox(
-            "📍 Arrondissement de départ", ["Tous"] + borough_list
+            ":material/location_on: Arrondissement de départ",
+            ["Tous"] + borough_list,
         )
         st.divider()
         st.markdown("**D'où viennent les données ?**")
@@ -717,7 +731,9 @@ def tab_traffic(args):
 def main():
     """Construit la page du tableau de bord."""
     st.set_page_config(
-        page_title="Taxis jaunes NYC", page_icon="🚕", layout="wide"
+        page_title="Taxis jaunes NYC",
+        page_icon=":material/local_taxi:",
+        layout="wide",
     )
     st.markdown(CSS, unsafe_allow_html=True)
     header()
@@ -739,7 +755,12 @@ def main():
         st.stop()
 
     t1, t2, t3, t4 = st.tabs(
-        ["📈 Activité", "🗺️ Géographie", "💳 Prix & paiements", "🚦 Trafic"]
+        [
+            ":material/show_chart: Activité",
+            ":material/map: Géographie",
+            ":material/payments: Prix & paiements",
+            ":material/traffic: Trafic",
+        ]
     )
     with t1:
         tab_activity(args)
