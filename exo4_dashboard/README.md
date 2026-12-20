@@ -15,7 +15,7 @@ Ouvrir ensuite http://localhost:8501.
 - Les pages Performance du modèle et Architecture lisent aussi RustFS (paramètres de `taxi_fare.config`).
 
 ## Pages
-La barre latérale regroupe la navigation en trois sections. Les filtres globaux (période, arrondissement de départ, semaine ou week-end) s'appliquent à toutes les pages de Business Intelligence.
+La barre latérale regroupe la navigation en trois sections. Les filtres globaux (période, arrondissement de départ, semaine ou week-end) s'appliquent à toutes les pages de business intelligence.
 
 **Business Intelligence**
 - **Vue d'ensemble** : 5 indicateurs (courses, chiffre d'affaires, prix moyen, distance moyenne, pourboire). Quand un mois est choisi, chaque indicateur affiche son évolution par rapport au mois précédent. Viennent ensuite l'activité quotidienne, les constats clés (heure de pointe, effet aéroport, congestion, tous calculés sur la sélection), le top des zones, les moyens de paiement et le rythme horaire.
