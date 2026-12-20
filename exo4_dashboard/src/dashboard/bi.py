@@ -316,6 +316,20 @@ def overview():
     )
 
     def ev(col, good_up=True):
+        """Évolution d'un indicateur par rapport au mois précédent.
+
+        Parameters
+        ----------
+        col : str
+            Colonne de l'indicateur.
+        good_up : bool or None, optional
+            Sens favorable de la variation.
+
+        Returns
+        -------
+        dict
+            Texte et tendance pour :func:`nyc_ui.kpi_strip`.
+        """
         if not f.prev:
             return {"sub": None}
         text, trend = evolution(k[col], p[col], f.prev_label, good_up)
