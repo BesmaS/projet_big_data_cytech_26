@@ -6,7 +6,9 @@
 
 | Membre | Classe |
 |---|---|
-| _à compléter_ | _à compléter_ |
+| SAIDI Besma | ING 3 IA |
+| VINAYAKAM Celiane | ING 3 IA |
+| SEKKAT Mehdi | ING 3 IA |
 
 ---
 
