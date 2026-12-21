@@ -221,7 +221,6 @@ def run(engine, name, d_from, d_to, borough=None, day_type=None):
     return pd.read_sql(text(sql), engine, params=params)
 
 
-# ------------------------------------------------- qualité et architecture
 QUALITY_SQL = {
     "by_file": """
         SELECT source_file, COUNT(*) AS dwh_rows,

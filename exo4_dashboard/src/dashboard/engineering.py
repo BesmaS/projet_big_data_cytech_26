@@ -21,7 +21,7 @@ from taxi_fare.data import s3_filesystem
 
 RAW_PREFIX = os.getenv("S3_RAW_PREFIX", "nyc_raw")
 
-# Règles réellement appliquées par Transformations.validate (exercice 2).
+# Règles de Transformations.validate (exercice 2).
 CONTRACT = [
     ("vendor_id", "∈ {1, 2, 6, 7}", "Fournisseurs du dictionnaire NYC TLC"),
     ("pickup_datetime", "dans le mois du fichier",
@@ -121,7 +121,6 @@ def mb(n):
     return f"{ui.num(n / 1e6, 1)} Mo"
 
 
-# ---------------------------------------------------------------- schémas
 def pipeline_html(stats):
     """Schéma horizontal du pipeline, avec chiffres réels.
 
@@ -242,8 +241,6 @@ def snowflake_svg(counts):
             x1, x2 = x + w, fx
         else:
             x1, x2 = fx + w, x
-        # trait de la dimension vers le bord le plus proche de la table de
-        # faits
         fact_x = x2 if x < fx else x1
         dim_x = x1 if x < fx else x2
         lines.append(
@@ -300,7 +297,6 @@ def snowflake_svg(counts):
     )
 
 
-# ------------------------------------------------------------------ pages
 def architecture():
     """Page Architecture du pipeline."""
     inv = lake_inventory()

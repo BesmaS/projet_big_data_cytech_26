@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
-# Compile les jobs Spark des exercices 1 et 2 et rassemble dans airflow/jars/
-# tout ce dont Airflow a besoin pour les lancer avec spark-submit :
-#   - jars/exo1.jar, jars/exo2.jar : le code des jobs (sbt package) ;
-#   - jars/deps/ : les dépendances absentes de l'image Spark
-#     (connecteur S3A, SDK AWS, driver PostgreSQL).
-# Usage (depuis la racine du projet) : bash airflow/build_jars.sh
+# Compile les jobs des exos 1 et 2 et copie leurs dépendances dans airflow/jars/
+# Usage : bash airflow/build_jars.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/airflow/jars"
 mkdir -p "$OUT/deps"
 
-# Dépendances à fournir : le reste (Spark, Hadoop client, Scala) est déjà
-# dans l'image apache/spark:4.2.0.
+# Jars absents de l'image Spark
 DEPS='hadoop-aws-|bundle-[0-9]|wildfly-openssl-|analyticsaccelerator-s3-|postgresql-|spark-hadoop-cloud_'
 
 for exo in exo1_data_retrieval exo2_data_ingestion; do

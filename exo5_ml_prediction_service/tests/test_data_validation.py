@@ -11,7 +11,6 @@ from taxi_fare.data import (
 )
 
 
-# ---------------------------------------------------------------- entraînement
 def test_training_accepts_valid_data(trips):
     """Des données d'entraînement conformes passent la validation."""
     assert len(validate_training_data(trips)) == len(trips)
@@ -71,7 +70,6 @@ def test_training_requires_enough_rows(trips):
         validate_training_data(trips.head(10))
 
 
-# ------------------------------------------------------------------- inférence
 def test_inference_accepts_valid_input(one_trip):
     """Une course conforme passe la validation d'inférence."""
     checked = validate_inference_input(one_trip)

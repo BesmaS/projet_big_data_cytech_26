@@ -1,19 +1,5 @@
--- =====================================================================
 -- Exercice 3 : Data Warehouse NYC Yellow Taxi - modèle en FLOCON
--- SGBD : PostgreSQL
---
---                       dim_borough     dim_service_zone
---                             \             /
---   dim_vendor            dim_location (x2 : prise en charge / dépose)
---          \                   |
---   dim_rate_code ----- FACT_TRIP ----- dim_date
---          /                   |
---   dim_payment_type        dim_time
---
--- Le flocon vient de la hiérarchie géographique :
---   zone (dim_location) -> arrondissement (dim_borough)
---                       -> zone de service (dim_service_zone)
--- =====================================================================
+-- PostgreSQL. Flocon sur la géographie : zone -> arrondissement / zone de service.
 
 DROP TABLE IF EXISTS fact_trip CASCADE;
 DROP TABLE IF EXISTS dim_location CASCADE;
@@ -25,9 +11,7 @@ DROP TABLE IF EXISTS dim_payment_type CASCADE;
 DROP TABLE IF EXISTS dim_date CASCADE;
 DROP TABLE IF EXISTS dim_time CASCADE;
 
--- ---------------------------------------------------------------------
 -- Dimensions de référence (codes du dictionnaire de données NYC TLC)
--- ---------------------------------------------------------------------
 CREATE TABLE dim_vendor (
     vendor_id    SMALLINT PRIMARY KEY,
     vendor_name  VARCHAR(100) NOT NULL UNIQUE
@@ -43,9 +27,7 @@ CREATE TABLE dim_payment_type (
     payment_type_name VARCHAR(50) NOT NULL UNIQUE
 );
 
--- ---------------------------------------------------------------------
 -- Hiérarchie géographique (partie "flocon")
--- ---------------------------------------------------------------------
 CREATE TABLE dim_borough (
     borough_id   SMALLINT PRIMARY KEY,
     borough_name VARCHAR(50) NOT NULL UNIQUE
@@ -64,9 +46,7 @@ CREATE TABLE dim_location (
     CONSTRAINT chk_location_id CHECK (location_id BETWEEN 1 AND 265)
 );
 
--- ---------------------------------------------------------------------
 -- Dimensions temporelles
--- ---------------------------------------------------------------------
 CREATE TABLE dim_date (
     date_id      INTEGER PRIMARY KEY,          -- format AAAAMMJJ
     full_date    DATE NOT NULL UNIQUE,
@@ -86,9 +66,7 @@ CREATE TABLE dim_time (
     is_rush_hour BOOLEAN NOT NULL
 );
 
--- ---------------------------------------------------------------------
 -- Table de faits : une ligne = une course
--- ---------------------------------------------------------------------
 CREATE TABLE fact_trip (
     trip_id                BIGSERIAL PRIMARY KEY,
     vendor_id              SMALLINT NOT NULL REFERENCES dim_vendor (vendor_id),

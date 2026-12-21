@@ -9,7 +9,6 @@ from nyc_ui.icons import icon
 NNBSP = "\u202f"  # espace fine insécable (séparateur de milliers)
 
 
-# ---------------------------------------------------------------- formatage
 def num(x, digits=0):
     """Formate un nombre à la française.
 
@@ -86,7 +85,6 @@ def esc(text):
     return html.escape(str(text))
 
 
-# ------------------------------------------------------------------ rendu
 def raw(markup):
     """Affiche un fragment HTML.
 

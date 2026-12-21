@@ -23,9 +23,7 @@ from airflow.providers.common.sql.operators.sql import SQLCheckOperator
 
 JARS = "/opt/airflow/jars"
 
-# Mois traité : celui passé au déclenchement manuel, sinon deux mois avant
-# la date d'exécution (NYC TLC publie les courses avec environ deux mois de
-# décalage).
+# Mois passé en paramètre, sinon M-2 (délai de publication NYC TLC).
 MONTH_EXPR = (
     "(params.mois if params.mois else "
     "(data_interval_end - macros.dateutil.relativedelta.relativedelta("
@@ -48,9 +46,7 @@ JOB_ENV = {
     "S3_ACCESS_KEY": "rustfsadmin",
     "S3_SECRET_KEY": "rustfsadmin",
     "S3_BUCKET": "datalake",
-    # Sans reWriteBatchedInserts : entre deux conteneurs, les tampons réseau
-    # sont trop petits pour les réponses des grosses requêtes réécrites, et le
-    # pilote JDBC et PostgreSQL finissent par s'attendre mutuellement.
+    # sans reWriteBatchedInserts : l'insertion bloquait entre conteneurs
     "JDBC_URL": "jdbc:postgresql://postgres:5432/nyc_dwh",
     "JDBC_USER": "dwh",
     "JDBC_PASSWORD": "dwh",

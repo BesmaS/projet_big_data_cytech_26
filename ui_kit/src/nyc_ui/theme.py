@@ -8,7 +8,6 @@ import streamlit as st
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
-# ------------------------------------------------------------------ palette
 TAXI = "#FFC72C"  # accent : réservé aux éléments importants
 INK = "#171717"  # noir anthracite
 PAPER = "#F7F6F2"  # blanc cassé
@@ -23,8 +22,7 @@ G700 = "#3A3936"
 GREEN = "#1F7A4D"
 RED = "#B42318"
 
-# Rampe séquentielle à luminance strictement décroissante
-# (crème -> jaune taxi -> ambre -> anthracite) : lisible en niveaux de gris.
+# Du clair au foncé (crème, jaune, ambre, anthracite).
 SEQUENTIAL = [
     [0.0, "#F7F6F2"],
     [0.18, "#FBE6A2"],
@@ -33,7 +31,7 @@ SEQUENTIAL = [
     [0.8, "#6B4A12"],
     [1.0, "#171717"],
 ]
-# Variante pour fond sombre : la valeur forte est la plus lumineuse.
+# Pour fond sombre.
 SEQUENTIAL_DARK = [
     [0.0, "#4A4740"],
     [0.45, "#B88A1C"],

@@ -1,8 +1,6 @@
--- =====================================================================
 -- Exercice 3 : données de référence (dictionnaire NYC TLC Yellow Taxi)
 -- Source : data_dictionary_trip_records_yellow.pdf + taxi_zone_lookup.csv
 -- Le script est rejouable (TRUNCATE puis INSERT).
--- =====================================================================
 
 TRUNCATE fact_trip, dim_location, dim_borough, dim_service_zone, dim_vendor,
          dim_rate_code, dim_payment_type, dim_date, dim_time RESTART IDENTITY CASCADE;

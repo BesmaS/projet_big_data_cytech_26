@@ -35,7 +35,6 @@ PAYMENTS_FR = {
 }
 
 
-# ------------------------------------------------------------------ outils
 def flt():
     """Filtres globaux choisis dans la barre latérale.
 
@@ -143,7 +142,6 @@ def empty_guard():
         st.stop()
 
 
-# ---------------------------------------------------------------- figures
 def fig_daily(daily, height=300):
     """Courses par jour et moyenne mobile sur 7 jours.
 
@@ -300,7 +298,6 @@ def trips_grid():
     return grid.reindex(index=range(1, 8), columns=range(24)).fillna(0)
 
 
-# ------------------------------------------------------------------ pages
 def overview():
     """Page Vue d'ensemble : indicateurs clés et constats."""
     f = flt()

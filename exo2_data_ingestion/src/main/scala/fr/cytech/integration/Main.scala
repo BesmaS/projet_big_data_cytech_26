@@ -66,11 +66,11 @@ object Main {
     println(f"[$month] lues : $rawCount%,d | valides : $validCount%,d | rejetées : ${rawCount - validCount}%,d " +
       f"(${100.0 * (rawCount - validCount) / rawCount}%.2f %%)")
 
-    // ---- Branche 1 : parquet nettoyé pour les ML Engineers / Data Scientists
+    // Branche 1 : parquet nettoyé
     valid.write.mode(SaveMode.Overwrite).parquet(cleanPath)
     println(s"[$month] branche 1 OK -> $cleanPath")
 
-    // ---- Branche 2 : modèle en flocon dans PostgreSQL
+    // Branche 2 : PostgreSQL
     val fact = Transformations.toFactTrip(valid, fileName)
     deleteExistingRows(conf, fileName)
     writeFact(fact, conf)
